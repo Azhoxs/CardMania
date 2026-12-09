@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { hostCardImages } from '@/lib/uploadImage'
 import Image from 'next/image'
 import { supabase } from '@/lib/supabase'
 import type { Card } from '@/lib/supabase'
@@ -48,6 +49,7 @@ export default function DashboardClient({ user, initialCards }: DashboardClientP
   const [loadingUser, setLoadingUser] = useState(true)
   const [currentUser, setCurrentUser] = useState<any | null>(user ?? null)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const [isSortOverlayOpen, setIsSortOverlayOpen] = useState(false)
   const [cardIdToDelete, setCardIdToDelete] = useState<string | null>(null)
   const [ebayPriceCard, setEbayPriceCard] = useState<Card | null>(null)
@@ -346,6 +348,16 @@ export default function DashboardClient({ user, initialCards }: DashboardClientP
     }
 
     if (isFriendView) return
+    setSaveError(null)
+
+    // Les images partent dans Supabase Storage : la base ne garde que des URLs légères
+    try {
+      cardData = await hostCardImages(cardData, currentUser.id)
+    } catch (error) {
+      console.error('[Dashboard] Upload des images impossible', error)
+      setSaveError("Impossible d'envoyer les images. Vérifie ta connexion puis réessaie.")
+      return
+    }
 
       if (selectedCard) {
       const { data, error } = await supabase
@@ -508,6 +520,12 @@ export default function DashboardClient({ user, initialCards }: DashboardClientP
             </dl>
             <p className="relative mt-3 text-center text-sm font-bold text-white/90">Voir mes statistiques</p>
           </Link>
+        )}
+
+        {saveError && (
+          <div role="alert" className="mt-6 rounded-3xl bg-danger-50 p-4 pl-5">
+            <p className="text-danger-600">{saveError}</p>
+          </div>
         )}
 
         {loadError && (
